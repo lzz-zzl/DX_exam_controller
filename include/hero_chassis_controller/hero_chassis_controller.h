@@ -35,7 +35,7 @@ public:
   Wheel_joint() = default;
 
   hardware_interface::JointHandle joint_;
-  control_toolbox::Pid pid_;
+  std::shared_ptr<control_toolbox::Pid> pid_;
   int state = 0;
   /*
    *0 = 为停止
@@ -54,9 +54,9 @@ public:
   void update(ros::Duration dt);
 
 private:
-  double vel_target_ = 0;
-  double tor_target_ = 0;
-  double tor_bias_ = 0;
+  double vel_target_{};
+  double tor_target_{};
+  double tor_bias_{};
 };
 
 class HeroChassisController : public controller_interface::Controller<hardware_interface::EffortJointInterface>
@@ -76,7 +76,7 @@ public:
   // void stopping(const ros::Time &time) override;
 
   Wheel_joint front_left_joint_, front_right_joint_
-              , back_left_joint_, back_right_joint_;
+      , back_left_joint_, back_right_joint_;
   double init_kp_ = 4, init_ki_ = 0.1, init_kd_ = 0, init_i_limit_ = 10;
 
 private:
@@ -92,9 +92,13 @@ private:
 
   Command cmd_struct_{};
   realtime_tools::RealtimeBuffer<Command> cmd_rt_buffer_;
+
   void cmdVelCallback(const geometry_msgs::Twist::ConstPtr& msg);
+
   void chassisCmdCallback(const rm_msgs_exam::ChassisCmd::ConstPtr& msg);
+
   void debugCallback(const std_msgs::Float64MultiArray::ConstPtr& msg);
+
   void jointStatesCallback(const sensor_msgs::JointState::ConstPtr& msg);
 
   std_msgs::Float64MultiArray debug_pub_msgs;
@@ -118,23 +122,33 @@ private:
   double max_wheel_velocity_ = 100.0; // 轮子最大角速度 (rad/s)
 
   double rale_gimbal_yaw_pos = 0;
+
   void stateRaw();
+
   void stateWorld();
+
   void stateFollow(ros::Duration period);
+
   void stateTwist();
+
   void stateSinSpin(ros::Duration period);
-  void chassisAccLimit(const geometry_msgs::Twist& origin, geometry_msgs::Twist& output, double chassis_wz,
-                       ros::Duration period);
+
+  static void chassisAccLimit(const geometry_msgs::Twist& origin, geometry_msgs::Twist& output, double chassis_wz,
+                              ros::Duration period);
 
   static void rotateCmdVel(const geometry_msgs::Twist& origin, geometry_msgs::Twist& output, double yaw);
+
   //tfS
   std::unique_ptr<tf2_ros::TransformBroadcaster> tf_broadcaster_;
   geometry_msgs::TransformStamped odom_tf_;
   double chassis_x_ = 0.0;
   double chassis_y_ = 0.0;
   double chassis_yaw_ = 0.0;
+
   void updateOdom(const ros::Time& time, const ros::Duration& period);
+
   void reset();
+
   void publishTf(const ros::Time& time);
 
   enum

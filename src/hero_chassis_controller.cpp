@@ -1,7 +1,7 @@
 //
 // Created by qiayuan on 2/6/21.
 //
-
+#include <memory>
 #include "hero_chassis_controller/hero_chassis_controller.h"
 #include <pluginlib/class_list_macros.hpp>
 #include <control_toolbox/pid.h>
@@ -44,7 +44,7 @@ void Wheel_joint::update(ros::Duration dt)
   else if (state == 2)
   {
     double err = vel_target_ - joint_.getVelocity();
-    joint_.setCommand(pid_.computeCommand(err, dt) + tor_bias_);
+    joint_.setCommand(pid_->computeCommand(err, dt) + tor_bias_);
   }
 }
 
@@ -74,12 +74,16 @@ bool HeroChassisController::init(hardware_interface::EffortJointInterface* effor
   controller_nh.param("linear_max_acceleration", linear_max_acceleration, 3.0);
   controller_nh.param("angular_max_acceleration", angular_max_acceleration, 8.0);
 
-  control_toolbox::Pid init_pid;
+  auto shared_pid = std::make_shared<control_toolbox::Pid>();
   ros::NodeHandle nh("wheel_pid_params");
-  if (!init_pid.init(nh))
+  if (!shared_pid->init(nh))
   {
-    ROS_ERROR("[HeroChassisController]Failed to wheel PID from parameters.");
+    ROS_ERROR("[HeroChassisController]Failed to init wheel PID from parameters.");
   }
+  front_left_joint_.pid_ = shared_pid;
+  front_right_joint_.pid_ = shared_pid;
+  back_left_joint_.pid_ = shared_pid;
+  back_right_joint_.pid_ = shared_pid;
   ros::NodeHandle nh_follow("follow_pid_params");
   if (!follow_pid_.init(nh))
   {
@@ -87,12 +91,8 @@ bool HeroChassisController::init(hardware_interface::EffortJointInterface* effor
   }
   else
   {
-    follow_pid_.setGains(4.0, 0, 0, 4, -4);
+    follow_pid_.setGains(0.0, 0, 0, 4, -4);
   }
-  front_left_joint_.pid_ = init_pid;
-  front_right_joint_.pid_ = init_pid;
-  back_left_joint_.pid_ = init_pid;
-  back_right_joint_.pid_ = init_pid;
   try
   {
     front_left_joint_.joint_ = effort_joint_interface->getHandle("left_front_wheel_joint");
@@ -114,7 +114,6 @@ bool HeroChassisController::init(hardware_interface::EffortJointInterface* effor
   joint_state_sub_ = controller_nh.subscribe("/joint_states", 1, &HeroChassisController::jointStatesCallback, this);
   debug_pub_ = controller_nh.advertise<std_msgs::Float64MultiArray>("/chassis_controller/debug", 1);
 
-  ROS_INFO("[HeroChassisController] init v1.2");
   if (odom_pub_en)
   {
     ROS_INFO("[HeroChassisController] odom_en");
@@ -126,16 +125,14 @@ bool HeroChassisController::init(hardware_interface::EffortJointInterface* effor
     controller_nh.param("init_yaw", chassis_yaw_, 0.0);
   }
 
+  ROS_INFO("[HeroChassisController] init v1.2");
   return true;
 }
 
 void HeroChassisController::starting(const ros::Time& /*time*/)
 {
   tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>();
-  front_left_joint_.pid_.reset();
-  front_right_joint_.pid_.reset();
-  back_left_joint_.pid_.reset();
-  back_right_joint_.pid_.reset();
+  front_left_joint_.pid_->reset();
 }
 
 void HeroChassisController::update(const ros::Time& time, const ros::Duration& period)
@@ -215,7 +212,7 @@ void HeroChassisController::update(const ros::Time& time, const ros::Duration& p
   if (debug_count % 10 == 0)
   {
     debug_pub_msgs.data.resize(3);
-    debug_pub_msgs.data[0] = front_left_joint_.joint_.getVelocity();
+    debug_pub_msgs.data[0] = front_left_joint_.joint_.getPosition();
     debug_pub_msgs.data[1] = chassis_cmd_vel_.linear.x;
     debug_pub_msgs.data[2] = chassis_vx_;
     debug_pub_.publish(debug_pub_msgs);
@@ -321,7 +318,7 @@ void HeroChassisController::debugCallback(const std_msgs::Float64MultiArray::Con
         debug_pid = &follow_pid_;
         break;
       case 2:
-        debug_pid = &front_left_joint_.pid_;
+        // debug_pid = front_left_joint_.pid_.get();
         break;
       default:
         debug_pid = nullptr;

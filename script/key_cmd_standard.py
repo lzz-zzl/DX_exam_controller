@@ -155,7 +155,9 @@ def main():
     global yaw_vel_target, pitch_vel_target
 
     rospy.init_node('keyboard_teleop')
-    pub = rospy.Publisher('/hero_gimbal_controller/sub_debug',
+    # pub = rospy.Publisher('/hero_gimbal_controller/sub_debug',
+    #                       Float64MultiArray, queue_size=1)
+    pub = rospy.Publisher('/controller/hero_chassis_controller/debug',
                           Float64MultiArray, queue_size=1)
     cmd_vel_pub = rospy.Publisher('/controller/hero_chassis_controller/cmd_vel',
                                   Twist, queue_size=1)

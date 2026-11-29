@@ -26,6 +26,7 @@ find_package(catkin REQUIRED
         tf2_ros
         rm_msgs_exam
         dynamic_reconfigure
+        control_toolbox
 )
 
 ###################################
