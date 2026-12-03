@@ -14,7 +14,7 @@ import can  # python-can
 
 # ---------------- 参数 ----------------
 ACT2EFFORT = 1.90702994e-5  # 20/16384 * 0.0156223893
-INERTIA = 1.6  # kg·m^2 (轮子惯量)
+INERTIA = 0.5  # kg·m^2 (轮子惯量)
 DT = 0.001  # 1000 Hz 控制/积分步长
 FEEDBACK_PERIOD = 0.001  # 反馈周期 1kHz（实际 C620 是 1kHz）
 DAMPING = 0.02  # 简单阻尼，避免速度发散

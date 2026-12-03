@@ -1,12 +1,12 @@
 <launch>
-    <arg name="load_gimbal" default="false"/>
+    <arg name="load_gimbal" default="true"/>
     <include file="$(find rm_description_for_task)/launch/hero.launch">
         <arg name="load_chassis" value="true"/>
         <arg name="load_gimbal" value="$(arg load_gimbal)"/>
         <arg name="roller_type" value="simple"/>
         <arg name="paused" value="false"/>
-        <!--        <arg name="use_simulation" value="true"/>-->
-        <arg name="use_simulation" value="false"/>
+        <arg name="use_simulation" value="true"/>
+        <!--        <arg name="use_simulation" value="false"/>-->
     </include>
 
     <rosparam file="$(find hero_chassis_controller)/config/controllers.yaml" command="load"/>

@@ -38,6 +38,8 @@ public:
     kp_ = kp;
     ki_ = ki;
     kd_ = kd;
+    integral_max_ = i_max;
+    integral_min_ = i_min;
   }
 
   // 重置

@@ -44,7 +44,7 @@ void Wheel_joint::update(ros::Duration dt)
   else if (state == 2)
   {
     double err = vel_target_ - joint_.getVelocity();
-    joint_.setCommand(pid_->computeCommand(err, dt) + tor_bias_);
+    joint_.setCommand(pid_.computeCommand(err, dt) + tor_bias_);
   }
 }
 
@@ -74,9 +74,9 @@ bool HeroChassisController::init(hardware_interface::EffortJointInterface* effor
   controller_nh.param("linear_max_acceleration", linear_max_acceleration, 3.0);
   controller_nh.param("angular_max_acceleration", angular_max_acceleration, 8.0);
 
-  auto shared_pid = std::make_shared<control_toolbox::Pid>();
+  control_toolbox::Pid shared_pid;
   ros::NodeHandle nh("wheel_pid_params");
-  if (!shared_pid->init(nh))
+  if (!shared_pid.init(nh))
   {
     ROS_ERROR("[HeroChassisController]Failed to init wheel PID from parameters.");
   }
@@ -132,7 +132,7 @@ bool HeroChassisController::init(hardware_interface::EffortJointInterface* effor
 void HeroChassisController::starting(const ros::Time& /*time*/)
 {
   tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>();
-  front_left_joint_.pid_->reset();
+  front_left_joint_.pid_.reset();
 }
 
 void HeroChassisController::update(const ros::Time& time, const ros::Duration& period)
@@ -236,7 +236,7 @@ void HeroChassisController::stateWorld()
     state_changed_ = false;
     ROS_INFO("[Chassis] Enter WORLD");
   }
-  rotateCmdVel(cmd_vel_, cmd_vel_, chassis_yaw_);
+  rotateCmdVel(cmd_vel_, cmd_vel_, -chassis_yaw_);
 }
 
 void HeroChassisController::stateFollow(ros::Duration period)

@@ -35,7 +35,7 @@ public:
   Wheel_joint() = default;
 
   hardware_interface::JointHandle joint_;
-  std::shared_ptr<control_toolbox::Pid> pid_;
+  control_toolbox::Pid pid_;
   int state = 0;
   /*
    *0 = 为停止
@@ -48,8 +48,8 @@ public:
 
   void setTorBias(double tor);
 
-  double getVel_target() const { return vel_target_; }
-  double getTor_target() const { return tor_target_; }
+  double getVelTarget() const { return vel_target_; }
+  double getTorTarget() const { return tor_target_; }
 
   void update(ros::Duration dt);
 
