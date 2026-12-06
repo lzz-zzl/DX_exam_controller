@@ -50,6 +50,7 @@ public:
   void setTorBias(double tor);
 
   double getVelTarget() const { return vel_target_; }
+
   double getTorTarget() const { return tor_target_; }
 
   void update(ros::Duration dt);
