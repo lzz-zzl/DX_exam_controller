@@ -16,6 +16,7 @@
 #include <tf2_ros/transform_listener.h>
 #include <sensor_msgs/JointState.h>
 #include <tf2_ros/buffer.h>
+#include <nav_msgs/Odometry.h>
 
 namespace hero_chassis_controller
 {
@@ -29,10 +30,10 @@ struct Command
   ros::Time stamp_;
 };
 
-class Wheel_joint
+class WheelJoint
 {
 public:
-  Wheel_joint() = default;
+  WheelJoint() = default;
 
   hardware_interface::JointHandle joint_;
   control_toolbox::Pid pid_;
@@ -75,7 +76,7 @@ public:
 
   // void stopping(const ros::Time &time) override;
 
-  Wheel_joint front_left_joint_, front_right_joint_
+  WheelJoint front_left_joint_, front_right_joint_
       , back_left_joint_, back_right_joint_;
   double init_kp_ = 4, init_ki_ = 0.1, init_kd_ = 0, init_i_limit_ = 10;
 
@@ -83,12 +84,14 @@ private:
   int state_{ RAW };
   bool state_changed_ = false;
   ros::Time last_change_;
+  ros::Publisher odom_pub_;
   ros::Subscriber cmd_vel_sub_;
   ros::Subscriber chassis_cmd_sub_;
   ros::Subscriber debug_sub_;
   ros::Subscriber joint_state_sub_;
 
   ros::Publisher debug_pub_;
+  nav_msgs::Odometry odom_pub_msgs;
 
   Command cmd_struct_{};
   realtime_tools::RealtimeBuffer<Command> cmd_rt_buffer_;

@@ -7,6 +7,8 @@
 #include <control_toolbox/pid.h>
 #include <Eigen/Dense>
 #include <cmath>
+#include <nav_msgs/OccupancyGrid.h>
+#include <nav_msgs/Odometry.h>
 #include <sensor_msgs/JointState.h>
 #include <tf2/LinearMath/Quaternion.h>
 #include <tf2/LinearMath/Matrix3x3.h>
@@ -14,24 +16,24 @@
 
 namespace hero_chassis_controller
 {
-void Wheel_joint::setVel(double v)
+void WheelJoint::setVel(double v)
 {
   state = 2;
   vel_target_ = v;
 }
 
-void Wheel_joint::setTor(double tor)
+void WheelJoint::setTor(double tor)
 {
   state = 1;
   tor_target_ = tor;
 }
 
-void Wheel_joint::setTorBias(double tor)
+void WheelJoint::setTorBias(double tor)
 {
   tor_bias_ = tor;
 }
 
-void Wheel_joint::update(ros::Duration dt)
+void WheelJoint::update(ros::Duration dt)
 {
   if (state == 0)
   {
@@ -113,6 +115,7 @@ bool HeroChassisController::init(hardware_interface::EffortJointInterface* effor
       "debug", 1, &HeroChassisController::debugCallback, this);
   joint_state_sub_ = controller_nh.subscribe("/joint_states", 1, &HeroChassisController::jointStatesCallback, this);
   debug_pub_ = controller_nh.advertise<std_msgs::Float64MultiArray>("/chassis_controller/debug", 1);
+  odom_pub_ = controller_nh.advertise<nav_msgs::Odometry>("/odom", 1);
 
   if (odom_pub_en)
   {
@@ -390,6 +393,29 @@ void HeroChassisController::publishTf(const ros::Time& time)
   odom_tf_.transform.rotation.w = q.w();
 
   tf_broadcaster_->sendTransform(odom_tf_);
+
+  odom_pub_msgs.header.stamp = time;
+  odom_pub_msgs.header.frame_id = "odom";          // 通常设为 odom
+  odom_pub_msgs.child_frame_id = "base_footprint"; // 与你的 TF 树保持一致
+
+  odom_pub_msgs.pose.pose.position.x = chassis_x_;
+  odom_pub_msgs.pose.pose.position.y = chassis_y_;
+  odom_pub_msgs.pose.pose.position.z = 0.0;
+
+  odom_pub_msgs.pose.pose.orientation.x = q.x();
+  odom_pub_msgs.pose.pose.orientation.y = q.y();
+  odom_pub_msgs.pose.pose.orientation.z = q.z();
+  odom_pub_msgs.pose.pose.orientation.w = q.w();
+
+  odom_pub_msgs.twist.twist.linear.x = chassis_vx_;
+  odom_pub_msgs.twist.twist.linear.y = chassis_vy_;
+  odom_pub_msgs.twist.twist.linear.z = 0.0;
+
+  odom_pub_msgs.twist.twist.angular.x = 0.0;
+  odom_pub_msgs.twist.twist.angular.y = 0.0;
+  odom_pub_msgs.twist.twist.angular.z = chassis_wz_;
+
+  odom_pub_.publish(odom_pub_msgs);
 }
 
 void HeroChassisController::rotateCmdVel(const geometry_msgs::Twist& origin, geometry_msgs::Twist& output, double yaw)
