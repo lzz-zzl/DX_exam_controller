@@ -87,7 +87,7 @@ bool HeroChassisController::init(hardware_interface::EffortJointInterface* effor
   back_left_joint_.pid_ = shared_pid;
   back_right_joint_.pid_ = shared_pid;
   ros::NodeHandle nh_follow("follow_pid_params");
-  if (!follow_pid_.init(nh))
+  if (!follow_pid_.init(nh_follow))
   {
     ROS_WARN("[HeroChassisController]Failed to chassis follow PID from parameters.");
   }
@@ -250,7 +250,7 @@ void HeroChassisController::stateFollow(ros::Duration period)
     ROS_INFO("[Chassis] Enter FOLLOW");
   }
   rotateCmdVel(cmd_vel_, cmd_vel_, rale_gimbal_yaw_pos);
-  cmd_vel_.angular.z = follow_pid_.computeCommand(rale_gimbal_yaw_pos, period) + chassis_cmd_.follow_vel_des;
+  cmd_vel_.angular.z = follow_pid_.computeCommand(PI - rale_gimbal_yaw_pos, period) + chassis_cmd_.follow_vel_des;
 }
 
 void HeroChassisController::stateTwist()
